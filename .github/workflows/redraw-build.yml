@@ -1,0 +1,36 @@
+name: RE DRAW Android
+on:
+  push:
+    branches: [main]
+    paths: ['REDRAW_v1.3.zip', '.github/workflows/redraw-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: unzip -q REDRAW_v1.3.zip -d project
+      - run: gradle --no-daemon :app:assembleRelease
+        working-directory: project
+      - name: Collect unsigned APK and Android signing library for offline signing
+        run: |
+          mkdir output
+          cp project/app/build/outputs/apk/release/app-release-unsigned.apk output/
+          cp "$HOME"/.gradle/caches/modules-2/files-2.1/com.android.tools.build/apksig/8.7.3/*/apksig-8.7.3.jar output/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: REDRAW-v1.3-unsigned
+          path: output/
+          if-no-files-found: error
